@@ -1,0 +1,6 @@
+{
+  "name": "شمسي برو",
+  "description": "تطبيق محلات الطاقة الشمسية لحساب الأحمال واقتراح المنظومات وإصدار عروض السعر وتتبع الضمان والصيانة",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,241 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidTier(tier) {
+      return tier in ['ECONOMY', 'BALANCED', 'PREMIUM'];
+    }
+
+    function isValidBatteryType(t) {
+      return t in ['LITHIUM', 'LEAD_ACID'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidShopProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 80 &&
+        isOptionalString(data, 'phone', 30) &&
+        isOptionalString(data, 'city', 60) &&
+        isOptionalString(data, 'address', 160) &&
+        data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+        data.peakSunHours is number && data.peakSunHours >= 2.0 && data.peakSunHours <= 10.0 &&
+        isOptionalString(data, 'defaultTerms', 800) &&
+        data.defaultWarrantyMonths is int && data.defaultWarrantyMonths >= 1 && data.defaultWarrantyMonths <= 240 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedQuote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.quoteNumber is string && data.quoteNumber.size() >= 1 && data.quoteNumber.size() <= 40 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+        isOptionalString(data, 'customerPhone', 30) &&
+        isValidTier(data.packageTier) &&
+        isValidBatteryType(data.batteryType) &&
+        data.peakLoadWatts is int && data.peakLoadWatts >= 0 && data.peakLoadWatts <= 500000 &&
+        data.dailyEnergyWh is int && data.dailyEnergyWh >= 0 && data.dailyEnergyWh <= 5000000 &&
+        data.inverterKw is number && data.inverterKw >= 0.1 && data.inverterKw <= 500.0 &&
+        data.batteryKwh is number && data.batteryKwh >= 0.1 && data.batteryKwh <= 1000.0 &&
+        data.panelWattsEach is int && data.panelWattsEach >= 100 && data.panelWattsEach <= 1000 &&
+        data.panelCount is int && data.panelCount >= 1 && data.panelCount <= 500 &&
+        data.totalPrice is number && data.totalPrice >= 0.0 && data.totalPrice <= 10000000.0 &&
+        data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+        data.warrantyMonths is int && data.warrantyMonths >= 1 && data.warrantyMonths <= 240 &&
+        isOptionalString(data, 'notes', 600) &&
+        data.status in ['DRAFT', 'SENT', 'SOLD'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClientInstallation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+        data.customerPhone is string && data.customerPhone.size() >= 1 && data.customerPhone.size() <= 30 &&
+        isOptionalString(data, 'city', 60) &&
+        isOptionalString(data, 'address', 160) &&
+        data.systemSummary is string && data.systemSummary.size() >= 1 && data.systemSummary.size() <= 140 &&
+        isValidTier(data.packageTier) &&
+        isValidBatteryType(data.batteryType) &&
+        isOptionalString(data, 'inverterSerial', 60) &&
+        isOptionalString(data, 'batterySerial', 60) &&
+        isOptionalString(data, 'panelsSerial', 120) &&
+        data.panelCount is int && data.panelCount >= 0 && data.panelCount <= 500 &&
+        data.inverterKw is number && data.inverterKw >= 0.0 && data.inverterKw <= 500.0 &&
+        data.batteryKwh is number && data.batteryKwh >= 0.0 && data.batteryKwh <= 1000.0 &&
+        data.installedAtMillis is int && data.installedAtMillis > 0 &&
+        data.warrantyMonths is int && data.warrantyMonths >= 1 && data.warrantyMonths <= 240 &&
+        data.batteryWarrantyMonths is int && data.batteryWarrantyMonths >= 1 && data.batteryWarrantyMonths <= 240 &&
+        data.nextMaintenanceMillis is int && data.nextMaintenanceMillis > 0 &&
+        isOptionalString(data, 'notes', 600) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidServiceLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.installationId is string && isValidId(data.installationId) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+        data.logType in ['MAINTENANCE', 'FAULT', 'WARRANTY_CLAIM'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        isOptionalString(data, 'details', 800) &&
+        data.visitDateMillis is int && data.visitDateMillis > 0 &&
+        data.status in ['SCHEDULED', 'COMPLETED'] &&
+        data.cost is number && data.cost >= 0.0 && data.cost <= 1000000.0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInventoryItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.category in ['INVERTER', 'BATTERY_LITHIUM', 'BATTERY_LEAD', 'PANEL', 'ACCESSORY'] &&
+        isOptionalString(data, 'brand', 60) &&
+        isOptionalString(data, 'specSummary', 100) &&
+        isOptionalString(data, 'sku', 40) &&
+        data.unitPrice is number && data.unitPrice >= 0.0 && data.unitPrice <= 1000000.0 &&
+        data.costPrice is number && data.costPrice >= 0.0 && data.costPrice <= 1000000.0 &&
+        data.stockQty is int && data.stockQty >= 0 && data.stockQty <= 100000 &&
+        data.lowStockThreshold is int && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 10000 &&
+        data.warrantyMonths is int && data.warrantyMonths >= 0 && data.warrantyMonths <= 240 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'shopName', 'currency', 'peakSunHours', 'defaultWarrantyMonths', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'shopName', 'phone', 'city', 'address', 'currency', 'peakSunHours', 'defaultTerms', 'defaultWarrantyMonths', 'createdAt', 'updatedAt']) &&
+        isValidShopProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidShopProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'phone', 'city', 'address', 'currency', 'peakSunHours', 'defaultTerms', 'defaultWarrantyMonths', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /quotes/{quoteId} {
+        allow get: if isOwner(userId) && isValidId(quoteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(quoteId) &&
+          incoming().keys().hasAll(['userId', 'quoteNumber', 'customerName', 'packageTier', 'batteryType', 'peakLoadWatts', 'dailyEnergyWh', 'inverterKw', 'batteryKwh', 'panelWattsEach', 'panelCount', 'totalPrice', 'currency', 'warrantyMonths', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'quoteNumber', 'customerName', 'customerPhone', 'packageTier', 'batteryType', 'peakLoadWatts', 'dailyEnergyWh', 'inverterKw', 'batteryKwh', 'panelWattsEach', 'panelCount', 'totalPrice', 'currency', 'warrantyMonths', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+          isValidSavedQuote(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(quoteId) &&
+          isValidSavedQuote(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'customerPhone', 'packageTier', 'batteryType', 'peakLoadWatts', 'dailyEnergyWh', 'inverterKw', 'batteryKwh', 'panelWattsEach', 'panelCount', 'totalPrice', 'currency', 'warrantyMonths', 'notes', 'status', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(quoteId);
+      }
+
+      match /installations/{installationId} {
+        allow get: if isOwner(userId) && isValidId(installationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(installationId) &&
+          incoming().keys().hasAll(['userId', 'customerName', 'customerPhone', 'systemSummary', 'packageTier', 'batteryType', 'panelCount', 'inverterKw', 'batteryKwh', 'installedAtMillis', 'warrantyMonths', 'batteryWarrantyMonths', 'nextMaintenanceMillis', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'customerName', 'customerPhone', 'city', 'address', 'systemSummary', 'packageTier', 'batteryType', 'inverterSerial', 'batterySerial', 'panelsSerial', 'panelCount', 'inverterKw', 'batteryKwh', 'installedAtMillis', 'warrantyMonths', 'batteryWarrantyMonths', 'nextMaintenanceMillis', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidClientInstallation(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(installationId) &&
+          isValidClientInstallation(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'customerPhone', 'city', 'address', 'systemSummary', 'packageTier', 'batteryType', 'inverterSerial', 'batterySerial', 'panelsSerial', 'panelCount', 'inverterKw', 'batteryKwh', 'installedAtMillis', 'warrantyMonths', 'batteryWarrantyMonths', 'nextMaintenanceMillis', 'notes', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(installationId);
+      }
+
+      match /serviceLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'installationId', 'customerName', 'logType', 'title', 'visitDateMillis', 'status', 'cost', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'installationId', 'customerName', 'logType', 'title', 'details', 'visitDateMillis', 'status', 'cost', 'createdAt', 'updatedAt']) &&
+          isValidServiceLog(incoming(), userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)/installations/$(incoming().installationId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(logId) &&
+          isValidServiceLog(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().installationId == existing().installationId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'logType', 'title', 'details', 'visitDateMillis', 'status', 'cost', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /inventory/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(itemId) &&
+          incoming().keys().hasAll(['userId', 'name', 'category', 'unitPrice', 'costPrice', 'stockQty', 'lowStockThreshold', 'warrantyMonths', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'category', 'brand', 'specSummary', 'sku', 'unitPrice', 'costPrice', 'stockQty', 'lowStockThreshold', 'warrantyMonths', 'createdAt', 'updatedAt']) &&
+          isValidInventoryItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(itemId) &&
+          isValidInventoryItem(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'brand', 'specSummary', 'sku', 'unitPrice', 'costPrice', 'stockQty', 'lowStockThreshold', 'warrantyMonths', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+    }
+  }
+}

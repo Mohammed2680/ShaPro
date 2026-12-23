@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Solar shop branding, defaults, and contact information",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner" },
+        "shopName": { "type": "string", "description": "Business display name shown on quotations" },
+        "phone": { "type": "string", "description": "Shop contact phone number" },
+        "city": { "type": "string", "description": "City or region" },
+        "address": { "type": "string", "description": "Shop address" },
+        "currency": { "type": "string", "description": "Currency symbol used in quotes" },
+        "peakSunHours": { "type": "number", "description": "Average daily peak sun hours" },
+        "defaultTerms": { "type": "string", "description": "Default installation and warranty terms" },
+        "defaultWarrantyMonths": { "type": "integer", "description": "Default system warranty duration in months" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "shopName", "currency", "peakSunHours", "defaultWarrantyMonths", "createdAt", "updatedAt"]
+    },
+    "SavedQuote": {
+      "title": "SavedQuote",
+      "description": "Saved solar system quotation generated from load calculations",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID" },
+        "quoteNumber": { "type": "string", "description": "Human-readable quotation number" },
+        "customerName": { "type": "string", "description": "Prospective customer name" },
+        "customerPhone": { "type": "string", "description": "Customer phone number" },
+        "packageTier": { "type": "string", "enum": ["ECONOMY", "BALANCED", "PREMIUM"] },
+        "batteryType": { "type": "string", "enum": ["LITHIUM", "LEAD_ACID"] },
+        "peakLoadWatts": { "type": "integer", "description": "Estimated simultaneous peak load in watts" },
+        "dailyEnergyWh": { "type": "integer", "description": "Daily energy consumption in watt-hours" },
+        "inverterKw": { "type": "number", "description": "Recommended inverter rating in kW" },
+        "batteryKwh": { "type": "number", "description": "Recommended battery capacity in kWh" },
+        "panelWattsEach": { "type": "integer", "description": "Single solar panel wattage" },
+        "panelCount": { "type": "integer", "description": "Number of solar panels" },
+        "totalPrice": { "type": "number", "description": "Quoted total price" },
+        "currency": { "type": "string", "description": "Currency symbol" },
+        "warrantyMonths": { "type": "integer", "description": "Warranty period in months" },
+        "notes": { "type": "string", "description": "Optional notes or custom terms" },
+        "status": { "type": "string", "enum": ["DRAFT", "SENT", "SOLD"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "quoteNumber", "customerName", "packageTier", "batteryType", "peakLoadWatts", "dailyEnergyWh", "inverterKw", "batteryKwh", "panelWattsEach", "panelCount", "totalPrice", "currency", "warrantyMonths", "status", "createdAt", "updatedAt"]
+    },
+    "ClientInstallation": {
+      "title": "ClientInstallation",
+      "description": "Sold solar installation record with component serial numbers and warranty dates",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID" },
+        "customerName": { "type": "string", "description": "Customer full name" },
+        "customerPhone": { "type": "string", "description": "Customer phone number" },
+        "city": { "type": "string", "description": "Customer city" },
+        "address": { "type": "string", "description": "Installation address" },
+        "systemSummary": { "type": "string", "description": "Short summary of inverter, battery, and panels" },
+        "packageTier": { "type": "string", "enum": ["ECONOMY", "BALANCED", "PREMIUM"] },
+        "batteryType": { "type": "string", "enum": ["LITHIUM", "LEAD_ACID"] },
+        "inverterSerial": { "type": "string", "description": "Inverter serial number" },
+        "batterySerial": { "type": "string", "description": "Battery serial number" },
+        "panelsSerial": { "type": "string", "description": "Solar panel serial numbers or batch" },
+        "panelCount": { "type": "integer", "description": "Installed panel count" },
+        "inverterKw": { "type": "number", "description": "Installed inverter capacity in kW" },
+        "batteryKwh": { "type": "number", "description": "Installed battery capacity in kWh" },
+        "installedAtMillis": { "type": "integer", "description": "Installation date epoch millis" },
+        "warrantyMonths": { "type": "integer", "description": "Inverter/system warranty months" },
+        "batteryWarrantyMonths": { "type": "integer", "description": "Battery warranty months" },
+        "nextMaintenanceMillis": { "type": "integer", "description": "Next scheduled maintenance epoch millis" },
+        "notes": { "type": "string", "description": "Installation notes" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "customerName", "customerPhone", "systemSummary", "packageTier", "batteryType", "panelCount", "inverterKw", "batteryKwh", "installedAtMillis", "warrantyMonths", "batteryWarrantyMonths", "nextMaintenanceMillis", "createdAt", "updatedAt"]
+    },
+    "ServiceLog": {
+      "title": "ServiceLog",
+      "description": "Fault record, warranty claim, or scheduled maintenance visit",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID" },
+        "installationId": { "type": "string", "description": "Associated ClientInstallation document ID" },
+        "customerName": { "type": "string", "description": "Denormalized customer name" },
+        "logType": { "type": "string", "enum": ["MAINTENANCE", "FAULT", "WARRANTY_CLAIM"] },
+        "title": { "type": "string", "description": "Short visit or fault headline" },
+        "details": { "type": "string", "description": "Work performed or fault diagnosis" },
+        "visitDateMillis": { "type": "integer", "description": "Scheduled or completed visit epoch millis" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "COMPLETED"] },
+        "cost": { "type": "number", "description": "Service visit cost" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "installationId", "customerName", "logType", "title", "visitDateMillis", "status", "cost", "createdAt", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Shop inventory product with pricing, stock level, and warranty metadata",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID" },
+        "name": { "type": "string", "description": "Product name" },
+        "category": { "type": "string", "enum": ["INVERTER", "BATTERY_LITHIUM", "BATTERY_LEAD", "PANEL", "ACCESSORY"] },
+        "brand": { "type": "string", "description": "Manufacturer or brand" },
+        "specSummary": { "type": "string", "description": "Short technical spec summary" },
+        "sku": { "type": "string", "description": "Optional SKU or item code" },
+        "unitPrice": { "type": "number", "description": "Selling price per unit" },
+        "costPrice": { "type": "number", "description": "Wholesale cost price per unit" },
+        "stockQty": { "type": "integer", "description": "Current stock quantity on hand" },
+        "lowStockThreshold": { "type": "integer", "description": "Alert threshold for low stock" },
+        "warrantyMonths": { "type": "integer", "description": "Standard warranty months for item" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "category", "unitPrice", "costPrice", "stockQty", "lowStockThreshold", "warrantyMonths", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "Authenticated solar shop profile and default settings"
+    },
+    "/users/{userId}/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/SavedQuote" },
+      "description": "Shop quotations scoped to the authenticated owner"
+    },
+    "/users/{userId}/installations/{installationId}": {
+      "schema": { "$ref": "#/entities/ClientInstallation" },
+      "description": "Customer solar installations and warranty serial records"
+    },
+    "/users/{userId}/serviceLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ServiceLog" },
+      "description": "Maintenance visits, fault reports, and warranty claims"
+    },
+    "/users/{userId}/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Shop inventory products, pricing, and stock levels"
+    }
+  }
+}
